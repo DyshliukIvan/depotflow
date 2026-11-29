@@ -13,11 +13,24 @@ spring:
     enabled: true
 
 management:
+  health:
+    redis:
+      enabled: false
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,prometheus
   endpoint:
     health:
       probes:
         enabled: true
+      group:
+        readiness:
+          include: readinessState,db
+
+depotflow:
+  reporting:
+    enabled: ${DEPOTFLOW_REPORTING_ENABLED:false}
+  auth:
+    signing-key: ${DEPOTFLOW_SIGNING_KEY:}
+    admin-password: ${DEPOTFLOW_ADMIN_PASSWORD:}

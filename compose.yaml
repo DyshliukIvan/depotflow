@@ -5,8 +5,6 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-depotflow}
       POSTGRES_USER: ${POSTGRES_USER:-depotflow}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-depotflow}
-    ports:
-      - "5432:5432"
     volumes:
       - depotflow-postgres:/var/lib/postgresql/data
     healthcheck:
@@ -15,16 +13,24 @@ services:
       timeout: 3s
       retries: 10
   app:
-    image: depotflow:0.1.0
+    build: .
+    image: depotflow-complete:local
     ports:
-      - 8080:8080
+      - "127.0.0.1:${APP_PORT:-18080}:8080"
     environment:
-      DB_URL: jdbc:postgresql://postgres:5432/depotflow
-      DB_USERNAME: depotflow
-      DB_PASSWORD: depotflow
+      DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-depotflow}
+      DB_USERNAME: ${POSTGRES_USER:-depotflow}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-depotflow}
+      DEPOTFLOW_ADMIN_PASSWORD: ${DEPOTFLOW_ADMIN_PASSWORD:-}
+      DEPOTFLOW_SIGNING_KEY: ${DEPOTFLOW_SIGNING_KEY:-}
     depends_on:
       postgres:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/actuator/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
 
 volumes:
   depotflow-postgres:

@@ -6,3 +6,8 @@ build/
 out/
 /gradle.properties
 depotflow-image.tar
+dashboard/node_modules/
+dashboard/dist/
+android/.gradle/
+android/build/
+android/local.properties

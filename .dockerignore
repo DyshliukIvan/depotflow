@@ -1,0 +1,15 @@
+**
+!gradle/
+!gradle/**
+!gradlew
+!settings.gradle.kts
+!build.gradle.kts
+!src/
+!src/**
+!dashboard/
+!dashboard/package.json
+!dashboard/package-lock.json
+!dashboard/vite.config.js
+!dashboard/index.html
+!dashboard/src/
+!dashboard/src/**

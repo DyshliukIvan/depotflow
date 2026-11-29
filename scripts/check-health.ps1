@@ -1,5 +1,5 @@
 param(
-    [string]$Url = "http://localhost:8080/actuator/health"
+    [string]$Url = "http://localhost:18080/actuator/health"
 )
 
 for ($attempt = 1; $attempt -le 3; $attempt++) {

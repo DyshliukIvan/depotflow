@@ -1,4 +1,5 @@
 package com.ivandyshliuk.depotflow.inventory;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 
 import java.util.List;
@@ -21,6 +22,7 @@ public class StockItem {
     @JoinColumn(name = "warehouse_id")
     private Warehouse warehouse;
 
+
     @Column(name = "on_hand", nullable = false)
     private int onHand;
 
@@ -30,8 +32,9 @@ public class StockItem {
     @Version
     private int version;
 
-    @Transient
-    private final List<StockMovement> movements = new ArrayList<>();
+    @OneToMany(mappedBy = "stockItem", cascade = CascadeType.PERSIST)
+    @OrderBy("id ASC")
+    private List<StockMovement> movements = new ArrayList<>();
 
     public StockItem(Product newProduct, Warehouse newWarehouse) {
         if (newProduct == null ||  newWarehouse == null) throw new IllegalArgumentException();
@@ -40,6 +43,10 @@ public class StockItem {
         this.product = newProduct;
         this.warehouse = newWarehouse;
 
+    }
+
+    public Long getId() {
+        return id;
     }
 
     public int getOnHand() {
@@ -60,33 +67,41 @@ public class StockItem {
 
     public void receive(int quantity) {
         if (quantity <= 0) throw new IllegalArgumentException();
+        if (quantity > Integer.MAX_VALUE - onHand) throw new StockConflictException("Stock limit exceeded");
         onHand += quantity;
-        movements.add(new StockMovement(MovementType.RECEIVE, quantity, Instant.now()));
+        addMovement(MovementType.RECEIVE, quantity);
     }
 
     public void reserve(int quantity) {
         var available = getAvailable();
         if (quantity <= 0) throw new IllegalArgumentException();
-        if (quantity > available) throw new IllegalStateException();
+        if (quantity > available) throw new StockConflictException("Not enough available stock");
         reserved += quantity;
-        movements.add(new StockMovement(MovementType.RESERVE, quantity, Instant.now()));
+        addMovement(MovementType.RESERVE, quantity);
     }
 
     public void release(int quantity) {
         if (quantity <= 0) throw new IllegalArgumentException();
-        if (reserved < quantity) throw new IllegalStateException();
+        if (reserved < quantity) throw new StockConflictException("Not enough reserved stock");
         reserved -= quantity;
-        movements.add(new StockMovement(MovementType.RELEASE, quantity, Instant.now()));
+        addMovement(MovementType.RELEASE, quantity);
     }
 
     public void ship(int quantity) {
         if (quantity <= 0) throw new IllegalArgumentException();
-        if (reserved < quantity || onHand < quantity) throw new IllegalStateException();
+        if (reserved < quantity || onHand < quantity) throw new StockConflictException("Not enough reserved stock");
         reserved -= quantity;
         onHand -= quantity;
-        movements.add(new StockMovement(MovementType.SHIP, quantity, Instant.now()));
+        addMovement(MovementType.SHIP, quantity);
     }
 
+    private void addMovement(MovementType type, int quantity) {
+        var movement = new StockMovement(type, quantity, Instant.now());
+        movement.attachTo(this);
+        movements.add(movement);
+    }
+
+    @JsonIgnore
     public List<StockMovement> getMovements() {
         return List.copyOf(movements);
     }

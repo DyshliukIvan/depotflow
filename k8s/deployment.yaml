@@ -2,7 +2,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: depotflow
-  namespace: depotflow
+  namespace: depotflow-complete
 
 spec:
   replicas: 1
@@ -16,10 +16,20 @@ spec:
         app:
           depotflow
     spec:
+      automountServiceAccountToken: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: depotflow
-          image: depotflow:0.1.1
-          imagePullPolicy: Never
+          image: depotflow-complete:local
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
           env:
             - name: DB_URL
               valueFrom:
@@ -36,8 +46,25 @@ spec:
                 secretKeyRef:
                   key: DB_PASSWORD
                   name: depotflow-db
+            - name: DEPOTFLOW_SIGNING_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: depotflow-db
+                  key: DEPOTFLOW_SIGNING_KEY
+            - name: DEPOTFLOW_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: depotflow-db
+                  key: DEPOTFLOW_ADMIN_PASSWORD
+                  optional: true
           ports:
             - containerPort: 8080
+          startupProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8080
+            periodSeconds: 5
+            failureThreshold: 24
           readinessProbe:
             httpGet:
               path: /actuator/health/readiness
